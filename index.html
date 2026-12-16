@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magyarország ébredj!</title>
+<style>
+:root{
+  --bg:#12151a; --panel:#1b2028; --panel2:#232a34; --line:#323b48;
+  --ink:#eef0f2; --dim:#98a2b0; --people:#e8b04a; --regime:#2f7d46;
+  --bad:#d9573f; --ok:#58b368;
+  --F:#c8643c; --J:#4aa3c7; --U:#e0b23a; --O:#a274d8;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+button{font-family:inherit;font-size:14px;border:1px solid var(--line);background:var(--panel2);
+  color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--people)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--people);color:#20160a;border-color:var(--people);font-weight:700}
+button.small{padding:5px 9px;font-size:13px}
+.screen{display:none;max-width:1180px;margin:0 auto;padding:18px 14px 40px}
+.screen.on{display:block}
+h1{font-size:32px;margin:26px 0 8px;letter-spacing:-.01em}
+h1 span{color:var(--people)}
+h2{font-size:15px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
+.center{text-align:center}
+.lead{max-width:640px;margin:0 auto 18px;color:#d5d9de;font-size:16px}
+.note{color:var(--dim);font-size:13px;max-width:640px;margin:10px auto}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:18px 0}
+.fcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:left;cursor:pointer}
+.fcard:hover{border-color:var(--people)}
+.fcard b{font-size:17px;display:flex;align-items:center;gap:8px}
+.fcard p{margin:8px 0 0;color:var(--dim);font-size:13.5px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+#top{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.toprow .ttl{font-weight:800;font-size:16px}
+.pips{display:inline-flex;gap:4px;vertical-align:middle;margin-left:4px}
+.pip{width:12px;height:12px;border-radius:3px;background:var(--line)}
+.pip.on{background:var(--people)}
+#bar{position:relative;height:22px;border-radius:11px;background:var(--regime);overflow:hidden;margin-top:8px}
+#barfill{position:absolute;left:0;top:0;bottom:0;background:var(--people);transition:width .5s}
+#barcap{position:absolute;top:0;bottom:0;width:2px;background:#fff;opacity:.75;left:85%}
+.barlabels{display:flex;justify-content:space-between;font-size:13px;margin-top:4px;font-weight:600}
+.barlabels .p{color:var(--people)} .barlabels .r{color:#6fca88}
+#capnote{font-size:12px;color:var(--dim);text-align:center;margin-top:2px}
+#game{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:10px;align-items:start}
+@media(max-width:920px){#game{grid-template-columns:1fr}}
+#mapwrap{background:linear-gradient(#17202b,#101419);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.muted{color:var(--dim);font-size:13px}
+.prob-title{font-weight:700;font-size:16px}
+.tag{display:inline-block;font-size:12px;padding:2px 7px;border-radius:10px;border:1px solid var(--line);margin:2px 4px 2px 0}
+.tag.ok{border-color:var(--ok);color:var(--ok)} .tag.no{color:var(--dim)} .tag.jail{border-color:var(--bad);color:var(--bad)}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.frow{padding:8px 0;border-top:1px solid var(--line)}
+.frow:first-of-type{border-top:0;padding-top:0}
+.fname{display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px}
+.fname small{font-weight:400;color:var(--dim)}
+.tbar{height:6px;border-radius:3px;background:var(--line);margin:6px 0;position:relative;overflow:hidden}
+.tbar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.tbar u{position:absolute;left:60%;top:0;bottom:0;width:2px;background:#fff;opacity:.6}
+#log{font-size:12.5px;color:#c7cdd5;max-height:150px;overflow:auto}
+#log div{padding:2px 0;border-bottom:1px dashed #2a323d}
+#modal{position:fixed;inset:0;background:rgba(5,7,10,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#modal.on{display:flex}
+#mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;max-width:480px;width:100%;max-height:86vh;overflow:auto}
+#mbox h3{margin:0 0 10px;font-size:18px}
+#mbox ul{padding-left:18px;margin:8px 0}
+#mbox li{margin:5px 0;font-size:14px}
+.good{color:var(--ok)} .badc{color:#f08a74}
+a{color:var(--people)}
+.endbox{max-width:620px;margin:40px auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:26px;text-align:center}
+.sponsor{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);font-size:15px}
+</style>
+</head>
+<body>
+
+<div id="s-lang" class="screen on center">
+  <h1>Magyarország <span>ébredj!</span></h1>
+  <p class="lead">Válassz nyelvet · Choose language</p>
+  <div class="btnrow" style="justify-content:center">
+    <button class="primary" onclick="setLang('hu')">Magyar</button>
+    <button class="primary" onclick="setLang('en')">English</button>
+  </div>
+</div>
+
+<div id="s-pick" class="screen center">
+  <h1 id="pk-title"></h1>
+  <p class="lead" id="pk-intro"></p>
+  <h2 id="pk-choose"></h2>
+  <div class="fgrid" id="pk-grid"></div>
+  <p class="note" id="pk-how"></p>
+  <p class="note" id="pk-disc"></p>
+</div>
+
+<div id="s-game" class="screen">
+  <div id="top">
+    <div class="toprow">
+      <span class="ttl" id="g-title"></span>
+      <span id="g-turn"></span>
+      <span id="g-ap"></span>
+      <span><button class="small" id="g-snd" onclick="toggleSound()"></button></span>
+    </div>
+    <div id="bar"><div id="barfill"></div><div id="barcap"></div></div>
+    <div class="barlabels"><span class="p" id="g-pp"></span><span class="r" id="g-rp"></span></div>
+    <div id="capnote"></div>
+  </div>
+  <div id="game">
+    <div>
+      <div id="mapwrap"><canvas id="cv" width="700" height="380"></canvas></div>
+      <div class="box" style="margin-top:10px"><h2 id="h-sel"></h2><div id="sel"></div></div>
+    </div>
+    <div>
+      <div class="box"><h2 id="h-act"></h2><div id="acts"></div></div>
+      <div class="box"><h2 id="h-fac"></h2><div id="facs"></div></div>
+      <div class="box"><h2 id="h-inf"></h2><div id="inf" class="muted"></div></div>
+      <div class="box"><h2 id="h-log"></h2><div id="log"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="s-end" class="screen">
+  <div class="endbox">
+    <h1 id="e-title" style="margin-top:0"></h1>
+    <p id="e-text" class="lead"></p>
+    <p id="e-stats" class="muted"></p>
+    <button class="primary" onclick="show('s-pick')" id="e-again"></button>
+    <div class="sponsor">
+      <div id="e-sp"></div>
+      <p><a id="e-link" target="_blank" rel="noopener">GitHub Sponsors</a></p>
+    </div>
+  </div>
+</div>
+
+<div id="modal"><div id="mbox"></div></div>
+
+<script>
+// A készítő GitHub Sponsors oldala
+const SPONSOR_URL = 'https://github.com/sponsors/01RicefieldUniversity';
+
+/* ---------- szövegek ---------- */
+const TX = {
+hu:{
+ title:'Magyarország ébredj!',
+ intro:'Magyarország a totális diktatúra szélére sodródott. A hatalom a választásokat is eltörölné, a besúgóhálózat mindenhol ott van. Négy frakció, amelynek egy a célja: helyreállítani az ország demokratikus intézményeit.',
+ choose:'Válassz frakciót',
+ how:'Körönként 3 akciópontod van. Oldd meg a városokban felbukkanó ügyeket, tárgyalj a többi frakcióval, és fogjatok össze. A nép támogatottsága 85% fölé csak teljes összefogással emelkedhet. 100%-nál a diktátor békésen távozik. 0%-nál vagy a 30. kör végén a hatalom győz.',
+ disc:'Kitalált történet. A szereplők és az események nem valós személyeket vagy eseményeket ábrázolnak.',
+ f_F:'Szabadcsapatok', f_J:'Újságírók', f_U:'Szakszervezetek', f_O:'Ellenzéki politikusok',
+ d_F:'Erősek, de a kommandósok lecsapnak rájuk, ha nincs szövetségesük. Különleges: Védelem, amely kivédi a hatalom következő csapását.',
+ d_J:'Gyengébbek, de az ellenzékkel szövetségben a tényfeltáró cikkeik nagyot ütnek. Különleges: Tényfeltáró cikk.',
+ d_U:'Közepesen erősek, közel állnak az emberekhez. Különleges: Országos sztrájk, amely megbénítja az országot.',
+ d_O:'Állandó letartóztatási veszélyben vannak, de a szabadcsapatok megvédik őket. Különleges: Lakossági fórum, amely minden szövetségessel erősebb.',
+ turn:'{0}. kör / 30', ap:'Akciópont:', people:'Nép {0}%', regime:'Hatalom {0}%',
+ cap:'85% fölé csak a négy frakció teljes összefogásával jut a nép.', united:'Teljes összefogás! Minden akció erősebb.',
+ snd_on:'🔊 Hang', snd_off:'🔇 Néma',
+ h_sel:'Kiválasztott város', h_act:'Akciók', h_fac:'Frakciók', h_inf:'Informátorok', h_log:'Napló',
+ pick_city:'Koppints egy városra a térképen. A felkiáltójel megoldandó ügyet jelez.',
+ calm:'{0}: itt most nyugalom van.',
+ left:'Hátralévő idő: {0} kör', can:'Megoldhatja:',
+ st_you:'te', st_ally:'szövetséges', st_no:'nem szövetséges', st_jail:'börtönben',
+ need_ally:'Ehhez előbb szövetséget kell kötnöd valamelyikükkel.',
+ b_solve:'Megoldás (1 AP, esély {0}%)', b_joint:'Közös akció (1 AP, biztos, +50%)',
+ b_soft:'Mértéktartó fellépés (1 AP, {0}%)', b_hard:'Kemény kéz (1 AP, biztos, de kockázatos)',
+ b_cheap:'Olcsó beszerzés (1 AP, kockázatos)', b_verified:'Ellenőrzött beszerzés (2 AP, biztos)',
+ b_end:'Kör vége', b_net:'Titkos közösségi oldal (2 AP)', net_done:'A titkos közösségi oldal működik.',
+ b_march:'Országos békemenet (2 AP)', b_talk:'Tárgyalás (1 AP)',
+ sp_F:'Védelem (1 AP)', sp_J:'Tényfeltáró cikk (1 AP)', sp_U:'Országos sztrájk (2 AP)', sp_O:'Lakossági fórum (1 AP)',
+ cd:'még {0} kör', you:'a te frakciód', trust:'bizalom', jail_n:'börtönben, még {0} kör',
+ inf_none:'Még nincs informátorod. Minden második megoldott ügy után átáll hozzád valaki.',
+ inf_have:'Informátoraid száma: {0}. A hatalom következő lépése:',
+ mv_raid:'Kommandós rajtaütés a szabadcsapatokon.', mv_arrest:'Az ellenzéki politikusok letartóztatása.',
+ mv_abduct:'A titkosrendőrség újságírókat akar eltüntetni.', mv_bribe:'Megvesztegetési kísérlet ({0}).',
+ mv_smear:'Lejárató kampány az állami médiában.', mv_crackdown:'Tömeges bebörtönzések.',
+ l_start:'Elindult az ellenállás. Te vezeted: {0}.',
+ l_ok:'{0}: megoldva. Nép +{1}%.', l_fail:'{0}: a kísérlet most nem sikerült.',
+ l_hard_bad:'{0}: megoldva, de a túlzott erőszak felháborodást keltett.',
+ l_cont:'{0}: a szállítmány szennyezett volt, az emberek megbetegedtek. Nép -5%.',
+ l_inf:'Új informátor állt át hozzátok.',
+ l_talk:'Tárgyalás: {0}. Bizalom +{1}.', l_ally:'Szövetség jött létre: {0}! Nép +2%.',
+ l_net:'Elkészült a titkos közösségi oldal: a hatalom nem lát bele, a tárgyalások hatékonyabbak.',
+ l_guard:'A szabadcsapatok készenlétben: a következő csapást kivédik.',
+ l_article:'Tényfeltáró cikk jelent meg. Nép +{0}%.', l_strike:'Országos sztrájk! Megállt az ország. Nép +{0}%.',
+ l_forum:'Lakossági fórum: meghallgattátok az embereket. Nép +{0}%.', l_march:'Országos békemenet: százezrek az utcán. Nép +{0}%.',
+ l_unity:'A négy frakció összefogott! Megnyílt az út a rendszerváltás felé.',
+ n_title:'Állami Híradó, {0}. kör',
+ n_prot:'A hatalom lecsapott volna ({0}), de a szövetségesek megvédték őket. A nép látta. Nép +2%.',
+ n_guard:'A szabadcsapatok védelme kivédte a hatalom csapását ({0}). Nép +2%.',
+ n_hit_you:'Lecsaptak a frakciódra! Két körig eggyel kevesebb akciópontod lesz. Nép -4%.',
+ n_hit:'{0}: vezetőiket bebörtönözték két körre. Nép -4%.',
+ n_bribe_no:'{0} visszautasította a hatalom pénzét. Nép +1%.',
+ n_bribe_yes:'{0} elfogadta a hatalom pénzét. Az emberek csalódottak. Nép -4%.',
+ n_smear:'Lejárató kampány az állami médiában. Nép -5%.', n_smear_c:'Lejárató kampány indult, de az újságírók cáfolták. Nép -2%.',
+ n_smear_t:'A kampány éket vert közétek: {0} bizalma csökkent.',
+ n_crack:'Tömeges bebörtönzések. A félelem nő. Nép -4%.', n_crack_b:'A hatalom békés tüntetőket vert szét. Visszafelé sült el. Nép +2%.',
+ n_exp:'{0} ({1}): senki nem oldotta meg. Nép -6%.', n_tant:'A diktátor dühkitörését eltussolták.',
+ n_free:'{0}: vezetőik kiszabadultak.', n_new:'Új ügy: {0} ({1}).', n_quiet:'A hatalom ebben a körben kivárt.', n_prop:'Az állami propaganda éjjel-nappal szól. Nép -3%.',
+ ok:'Rendben',
+ br_title:'Megvesztegetési kísérlet', br_text:'A hatalom embere pénzt kínál a frakciódnak. Ha elfogadod, a következő körben 2 extra akciópontod lesz, de a nép elfordul tőled.',
+ br_yes:'Elfogadom (+2 AP, nép -8%)', br_no:'Visszautasítom (nép +2%)',
+ win_t:'Békés rendszerváltás!', win_x:'A négy frakció összefogott, a nép az utcára vonult, és a diktátor egyetlen lövés nélkül távozott. Szabad választások következnek.',
+ lose_t:'A hatalom győzött', lose_x:'Az ellenállás szétesett, mielőtt összefoghatott volna. A választásokat eltörölték.',
+ lose_time:'Letelt a 30 kör: a hatalom eltörölte a választásokat, mielőtt a nép felébredt volna.',
+ stats:'Körök: {0} · Megoldott ügyek: {1} · Szövetségesek: {2}/3',
+ again:'Új játék', sponsor:'Ha legközelebb is szeretnél ilyen játékot, itt támogathatod a készítőt:',
+ p_safety:'Romló közbiztonság', pd_safety:'A rendőrség csak a hatalmat védi, az utcákon nő a bűnözés.',
+ p_corruption:'Korrupció', pd_corruption:'Közpénzek tűnnek el a diktátor köreinél.',
+ p_health:'Romló egészségügy', pd_health:'A kórházakból hiányzik az orvos és a gyógyszer.',
+ p_welfare:'Népjóléti válság', pd_welfare:'Sok család éhezik. Ételosztást kell szervezni, de nem mindegy, honnan jön az élelmiszer.',
+ p_missing:'Eltűnt emberek', pd_missing:'A rendszer kritikusai nyomtalanul eltűnnek.',
+ p_foreign:'Külföldi befolyás', pd_foreign:'Idegen hatalom ügynökei szövik át az államot.',
+ p_energy:'Energiaválság', pd_energy:'Áramszünetek és megfizethetetlen fűtés.',
+ p_transport:'Közlekedési káosz', pd_transport:'Szétesik a vasút és a tömegközlekedés.',
+ p_education:'Agymosás az iskolákban', pd_education:'A tankönyveket a propaganda írja.',
+ p_tantrum:'A diktátor dühkitörése', pd_tantrum:'A diktátor élő adásban üvöltözött. Meg kell írni, mielőtt eltussolják!',
+ p_border:'Határválság', pd_border:'A rezsim emberei embercsempészekkel üzletelnek a határon.',
+ p_law:'Jogszabályi diktatúra', pd_law:'Éjszaka elfogadott törvények szűkítik a szabadságjogokat.',
+ p_smear:'Lejárató kampány', pd_smear:'Az állami média hazugságokkal árasztja el a várost.',
+ p_surveil:'Besúgóhálózat', pd_surveil:'A titkosrendőrség besúgói mindenkit megfigyelnek.'
+},
+en:{
+ title:'Hungary, Awake!',
+ intro:'Hungary has drifted to the brink of total dictatorship. The regime would abolish elections, and informers are everywhere. Four factions share one goal: to restore the country\'s democratic institutions.',
+ choose:'Choose your faction',
+ how:'You have 3 action points per turn. Solve the issues that appear in cities, negotiate with the other factions and unite. Popular support can only rise above 85% with a full alliance. At 100% the dictator steps down peacefully. At 0%, or after turn 30, the regime wins.',
+ disc:'A work of fiction. Characters and events do not depict real people or events.',
+ f_F:'Free Corps', f_J:'Journalists', f_U:'Trade Unions', f_O:'Opposition Politicians',
+ d_F:'Strong, but commandos raid them if they have no ally. Special: Protection, which blocks the regime\'s next strike.',
+ d_J:'Weaker, but allied with the opposition their exposés hit hard. Special: Investigative article.',
+ d_U:'Medium strength, close to the people. Special: General strike that paralyses the country.',
+ d_O:'Always at risk of arrest, but the Free Corps can protect them. Special: Town hall, stronger with every ally.',
+ turn:'Turn {0} / 30', ap:'Action points:', people:'People {0}%', regime:'Regime {0}%',
+ cap:'The people can only pass 85% when all four factions are united.', united:'Full alliance! Every action is stronger.',
+ snd_on:'🔊 Sound', snd_off:'🔇 Muted',
+ h_sel:'Selected city', h_act:'Actions', h_fac:'Factions', h_inf:'Informants', h_log:'Log',
+ pick_city:'Tap a city on the map. An exclamation mark shows an issue to solve.',
+ calm:'{0}: all quiet here for now.',
+ left:'Time left: {0} turns', can:'Can solve it:',
+ st_you:'you', st_ally:'ally', st_no:'not allied', st_jail:'jailed',
+ need_ally:'You need an alliance with one of them first.',
+ b_solve:'Solve (1 AP, {0}% chance)', b_joint:'Joint action (1 AP, certain, +50%)',
+ b_soft:'Measured response (1 AP, {0}%)', b_hard:'Iron fist (1 AP, certain but risky)',
+ b_cheap:'Cheap supply (1 AP, risky)', b_verified:'Verified supply (2 AP, certain)',
+ b_end:'End turn', b_net:'Secret social network (2 AP)', net_done:'The secret social network is running.',
+ b_march:'National peace march (2 AP)', b_talk:'Negotiate (1 AP)',
+ sp_F:'Protection (1 AP)', sp_J:'Investigative article (1 AP)', sp_U:'General strike (2 AP)', sp_O:'Town hall (1 AP)',
+ cd:'{0} more turns', you:'your faction', trust:'trust', jail_n:'jailed, {0} more turns',
+ inf_none:'No informants yet. Someone defects to you after every second solved issue.',
+ inf_have:'Your informants: {0}. The regime\'s next move:',
+ mv_raid:'Commando raid on the Free Corps.', mv_arrest:'Arrest of opposition politicians.',
+ mv_abduct:'The secret police plan to make journalists disappear.', mv_bribe:'Bribery attempt ({0}).',
+ mv_smear:'Smear campaign in state media.', mv_crackdown:'Mass imprisonments.',
+ l_start:'The resistance begins. You lead: {0}.',
+ l_ok:'{0}: solved. People +{1}%.', l_fail:'{0}: the attempt failed this time.',
+ l_hard_bad:'{0}: solved, but the excessive force caused outrage.',
+ l_cont:'{0}: the shipment was contaminated and people fell ill. People -5%.',
+ l_inf:'A new informant has defected to you.',
+ l_talk:'Negotiation: {0}. Trust +{1}.', l_ally:'Alliance formed: {0}! People +2%.',
+ l_net:'The secret social network is ready: the regime cannot see in, and talks are more effective.',
+ l_guard:'The Free Corps stand ready: the next strike will be blocked.',
+ l_article:'An investigative article is out. People +{0}%.', l_strike:'General strike! The country stands still. People +{0}%.',
+ l_forum:'Town hall: you listened to the people. People +{0}%.', l_march:'National peace march: hundreds of thousands in the streets. People +{0}%.',
+ l_unity:'The four factions are united! The road to a peaceful transition is open.',
+ n_title:'State News, turn {0}',
+ n_prot:'The regime tried to strike ({0}), but their allies protected them. The people saw it. People +2%.',
+ n_guard:'The Free Corps blocked the regime\'s strike ({0}). People +2%.',
+ n_hit_you:'Your faction was hit! One fewer action point for two turns. People -4%.',
+ n_hit:'{0}: their leaders were jailed for two turns. People -4%.',
+ n_bribe_no:'{0} refused the regime\'s money. People +1%.',
+ n_bribe_yes:'{0} took the regime\'s money. People are disappointed. People -4%.',
+ n_smear:'Smear campaign in state media. People -5%.', n_smear_c:'A smear campaign began, but the journalists debunked it. People -2%.',
+ n_smear_t:'The campaign drove a wedge between you: trust of {0} dropped.',
+ n_crack:'Mass imprisonments. Fear grows. People -4%.', n_crack_b:'The regime beat up peaceful protesters. It backfired. People +2%.',
+ n_exp:'{0} ({1}): nobody solved it. People -6%.', n_tant:'The dictator\'s tantrum was hushed up.',
+ n_free:'{0}: their leaders were released.', n_new:'New issue: {0} ({1}).', n_quiet:'The regime waited this turn.', n_prop:'State propaganda runs day and night. People -3%.',
+ ok:'OK',
+ br_title:'Bribery attempt', br_text:'A regime envoy offers your faction money. Accept and you get 2 extra action points next turn, but the people will turn away from you.',
+ br_yes:'Accept (+2 AP, people -8%)', br_no:'Refuse (people +2%)',
+ win_t:'A peaceful transition!', win_x:'The four factions united, the people took to the streets, and the dictator left without a single shot. Free elections will follow.',
+ lose_t:'The regime has won', lose_x:'The resistance fell apart before it could unite. Elections have been abolished.',
+ lose_time:'Thirty turns have passed: the regime abolished elections before the people awoke.',
+ stats:'Turns: {0} · Issues solved: {1} · Allies: {2}/3',
+ again:'New game', sponsor:'If you would like more games like this, you can support the author here:',
+ p_safety:'Declining public safety', pd_safety:'The police only protect the regime while street crime grows.',
+ p_corruption:'Corruption', pd_corruption:'Public money vanishes among the dictator\'s circle.',
+ p_health:'Failing healthcare', pd_health:'Hospitals lack doctors and medicine.',
+ p_welfare:'Welfare crisis', pd_welfare:'Many families go hungry. Food must be distributed, and the source matters.',
+ p_missing:'Missing people', pd_missing:'Critics of the system vanish without a trace.',
+ p_foreign:'Foreign influence', pd_foreign:'Agents of a foreign power are woven into the state.',
+ p_energy:'Energy crisis', pd_energy:'Blackouts and unaffordable heating.',
+ p_transport:'Transport chaos', pd_transport:'Railways and public transport are falling apart.',
+ p_education:'Indoctrination in schools', pd_education:'Propaganda writes the textbooks.',
+ p_tantrum:'The dictator\'s tantrum', pd_tantrum:'The dictator screamed on live TV. Report it before it is hushed up!',
+ p_border:'Border crisis', pd_border:'Regime men do business with people smugglers at the border.',
+ p_law:'Rule by decree', pd_law:'Laws passed overnight curtail civil liberties.',
+ p_smear:'Smear campaign', pd_smear:'State media floods the city with lies.',
+ p_surveil:'Informer network', pd_surveil:'Secret police informers watch everyone.'
+}};
+let LANG='hu';
+function t(k,...a){let s=(TX[LANG][k]!==undefined?TX[LANG][k]:(TX.hu[k]!==undefined?TX.hu[k]:k));a.forEach((v,i)=>{s=s.split('{'+i+'}').join(v)});return s}
+const $=id=>document.getElementById(id);
+
+/* ---------- hang (Web Audio) ---------- */
+let actx=null, soundOn=true;
+function ac(){ if(!soundOn) return null; try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx }catch(e){return null} }
+function tone(type,f0,f1,dur,vol,delay){ const c=ac(); if(!c) return; const t0=c.currentTime+(delay||0); const o=c.createOscillator(), g=c.createGain(); o.type=type; o.frequency.setValueAtTime(f0,t0); if(f1) o.frequency.exponentialRampToValueAtTime(f1,t0+dur*0.8); g.gain.setValueAtTime(vol,t0); g.gain.exponentialRampToValueAtTime(0.001,t0+dur); o.connect(g).connect(c.destination); o.start(t0); o.stop(t0+dur) }
+const sfx={
+ click(){tone('square',880,0,0.05,0.1)},
+ select(){tone('sine',520,780,0.12,0.16)},
+ build(){[523,659,784].forEach((h,i)=>tone('triangle',h,0,0.22,0.18,i*0.09))},
+ coin(){tone('square',988,0,0.12,0.09);tone('square',1319,0,0.12,0.09,0.07)},
+ deny(){tone('sawtooth',200,90,0.22,0.13)},
+ fanfare(){[523,659,784,1047].forEach((h,i)=>tone('triangle',h,0,0.35,0.2,i*0.14))},
+ boom(){ const c=ac(); if(!c) return; const len=Math.floor(c.sampleRate*0.6); const b=c.createBuffer(1,len,c.sampleRate); const d=b.getChannelData(0); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len); const s=c.createBufferSource(); s.buffer=b; const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.setValueAtTime(1800,c.currentTime); f.frequency.exponentialRampToValueAtTime(90,c.currentTime+0.55); const g=c.createGain(); g.gain.setValueAtTime(0.45,c.currentTime); g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+0.6); s.connect(f).connect(g).connect(c.destination); s.start() }
+};
+function toggleSound(){ soundOn=!soundOn; renderTop(); if(soundOn) sfx.click() }
+
+/* ---------- játékadatok ---------- */
+const FIDS=['F','J','U','O'];
+const FCOL={F:'#c8643c',J:'#4aa3c7',U:'#e0b23a',O:'#a274d8'};
+const POWER={F:0.9,J:0.6,U:0.75,O:0.7};
+const PT={
+ safety:{solvers:['F'],reward:4}, corruption:{solvers:['O','J'],reward:5}, health:{solvers:['O','U'],reward:4},
+ welfare:{solvers:['U'],reward:4}, missing:{solvers:['J','F'],reward:5}, foreign:{solvers:['F','O'],reward:4},
+ energy:{solvers:['U','O'],reward:4}, transport:{solvers:['U'],reward:4}, education:{solvers:['O','J'],reward:4},
+ tantrum:{solvers:['J'],reward:6,timer:2,nopen:true}, border:{solvers:['F','J'],reward:4}, law:{solvers:['O'],reward:5},
+ smear:{solvers:['J','O'],reward:4}, surveil:{solvers:['F','J'],reward:4}
+};
+const PIDS=Object.keys(PT);
+const MASK=[
+ ".................###....",
+ "..............#######...",
+ ".....##....###########..",
+ "...#####.##############.",
+ ".#######################",
+ "#######################.",
+ "######################..",
+ ".####################...",
+ "..##################....",
+ "...################.....",
+ "....#####.########......",
+ ".....###...#####........",
+ "......#.....##.........."];
+const CITIES=[
+ {n:'Budapest',c:11,r:4,big:true},{n:'Győr',c:5,r:3},{n:'Sopron',c:1,r:4},{n:'Szombathely',c:1,r:6},
+ {n:'Pécs',c:7,r:10},{n:'Szeged',c:13,r:10},{n:'Debrecen',c:19,r:4},{n:'Miskolc',c:17,r:2},
+ {n:'Nyíregyháza',c:20,r:2},{n:'Kecskemét',c:12,r:7},{n:'Székesfehérvár',c:8,r:5},{n:'Békéscsaba',c:17,r:8}];
+const HOME={F:7,J:5,U:1,O:4}; // Miskolc, Szeged, Győr, Pécs
+const WATER=new Set();
+[[6,3],[7,3],[8,3],[9,3],[10,3],[10,4],[10,5],[10,6],[10,7],[10,8],[10,9],[10,11],
+ [19,2],[18,3],[17,4],[16,5],[15,6],[15,7],[14,8],[14,9],[14,10]].forEach(p=>WATER.add(p[0]+','+p[1]));
+
+let S=null;
+const rnd=n=>Math.floor(Math.random()*n);
+const others=()=>FIDS.filter(f=>f!==S.player);
+const allied=f=>f===S.player||S.trust[f]>=60;
+const avail=f=>allied(f)&&(f===S.player||S.jailed[f]===0);
+const allyCount=()=>others().filter(allied).length;
+const united=()=>allyCount()===3;
+const fname=f=>t('f_'+f);
+
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); if(id==='s-pick') renderPick(); window.scrollTo(0,0) }
+function setLang(l){ LANG=l; document.documentElement.lang=l; document.title=t('title'); sfx.select(); show('s-pick') }
+
+function renderPick(){
+ $('pk-title').innerHTML=t('title'); $('pk-intro').textContent=t('intro'); $('pk-choose').textContent=t('choose');
+ $('pk-how').textContent=t('how'); $('pk-disc').textContent=t('disc');
+ $('pk-grid').innerHTML=FIDS.map(f=>`<div class="fcard" onclick="newGame('${f}')"><b><span class="dot" style="background:${FCOL[f]}"></span>${fname(f)}</b><p>${t('d_'+f)}</p></div>`).join('');
+}
+
+function newGame(f){
+ S={player:f,pop:50,turn:1,ap:3,apBonus:0,apPenalty:0,trust:{F:0,J:0,U:0,O:0},jailed:{F:0,J:0,U:0,O:0},
+    problems:[],solved:0,informants:0,network:false,strikeCd:0,guard:false,nextMove:null,bribeTarget:'U',
+    log:[],over:false,sel:null,used:{},strike:null,wasUnited:false};
+ S.trust[f]=100;
+ spawnProblem(true); spawnProblem(true);
+ planRegime();
+ addLog(t('l_start',fname(f)));
+ sfx.build(); show('s-game'); renderAll();
+}
+
+function addLog(s){ S.log.unshift(s); if(S.log.length>40) S.log.pop() }
+function addPop(d){
+ let p=S.pop+d; const cap=united()?100:85;
+ if(d>0 && p>cap) p=Math.max(S.pop,cap);
+ S.pop=Math.max(0,Math.min(100,Math.round(p)));
+}
+function spawnProblem(forOwn){
+ if(S.problems.length>=6) return null;
+ const free=CITIES.map((c,i)=>i).filter(i=>!S.problems.some(p=>p.city===i));
+ if(!free.length) return null;
+ let pool=PIDS.filter(id=>!S.problems.some(p=>p.type===id));
+ if(S.turn<3) pool=pool.filter(id=>id!=='tantrum');
+ if(forOwn || Math.random()<0.55){ const own=pool.filter(id=>PT[id].solvers.some(f=>forOwn?f===S.player:avail(f))); if(own.length) pool=own }
+ if(!pool.length) return null;
+ const type=pool[rnd(pool.length)];
+ const p={type,city:free[rnd(free.length)],timer:PT[type].timer||4};
+ S.problems.push(p); return p;
+}
+function planRegime(){
+ const m=['smear','crackdown','raid','arrest','bribe'];
+ if(S.turn>=5) m.push('abduct','raid','arrest');
+ let mv=m[rnd(m.length)];
+ const tgt={raid:'F',arrest:'O',abduct:'J'}[mv];
+ if(tgt && tgt!==S.player && S.jailed[tgt]>0) mv='smear';
+ S.nextMove=mv; S.bribeTarget=Math.random()<0.5?'U':'O';
+}
+function selProblem(){ return S.sel===null?null:S.problems.find(p=>p.city===S.sel)||null }
+function removeProblem(p){ S.problems=S.problems.filter(x=>x!==p) }
+function spend(n){ if(S.over||S.ap<n){ sfx.deny(); return false } S.ap-=n; return true }
+function success(p,reward,msgKey){
+ removeProblem(p); const before=S.pop; addPop(reward); S.solved++;
+ addLog(t(msgKey||'l_ok',t('p_'+p.type),S.pop-before));
+ if(S.solved%2===0){ S.informants++; addLog(t('l_inf')) }
+ sfx.build();
+}
+function solve(mode){
+ const p=selProblem(); if(!p||S.over) return;
+ const pt=PT[p.type]; const elig=pt.solvers.filter(avail); if(!elig.length) return;
+ if(!spend(mode==='verified'?2:1)) return;
+ const joint=elig.length>=2;
+ let chance=joint?1:POWER[elig[0]];
+ if(!joint&&elig[0]==='J'&&allied('O')) chance=0.9;
+ let reward=Math.round(pt.reward*(joint?1.5:1)*(united()?1.25:1));
+ if(mode==='hard'){
+   if(Math.random()<0.4){ removeProblem(p); addPop(reward-9); S.solved++; addLog(t('l_hard_bad',t('p_'+p.type))); sfx.deny() }
+   else success(p,reward);
+ } else if(mode==='cheap'){
+   if(Math.random()<0.35){ removeProblem(p); addPop(-5); addLog(t('l_cont',t('p_'+p.type))); sfx.deny() }
+   else success(p,reward);
+ } else if(mode==='verified'){ success(p,reward) }
+ else { if(Math.random()<chance) success(p,reward); else { addLog(t('l_fail',t('p_'+p.type))); sfx.deny() } }
+ afterAction();
+}
+function negotiate(f){
+ if(allied(f)||S.jailed[f]>0) return; if(!spend(1)) return;
+ const g=S.network?30:20; S.trust[f]=Math.min(100,S.trust[f]+g);
+ addLog(t('l_talk',fname(f),g));
+ if(S.trust[f]>=60){ addPop(2); addLog(t('l_ally',fname(f))); sfx.fanfare() } else sfx.select();
+ afterAction();
+}
+function buildNetwork(){ if(S.network) return; if(!spend(2)) return; S.network=true; addLog(t('l_net')); sfx.build(); afterAction() }
+function special(f){
+ if(!avail(f)||S.used[f]) return; if(f==='U'&&S.strikeCd>0) return;
+ if(!spend(f==='U'?2:1)) return;
+ S.used[f]=true; const before=S.pop;
+ if(f==='F'){ S.guard=true; addLog(t('l_guard')); sfx.select() }
+ if(f==='J'){ addPop(allied('O')?4:2); addLog(t('l_article',S.pop-before)); sfx.coin() }
+ if(f==='U'){ addPop(7+(S.problems.some(p=>p.type==='transport')?2:0)); S.strikeCd=4; addLog(t('l_strike',S.pop-before)); sfx.boom() }
+ if(f==='O'){ addPop(1+allyCount()); addLog(t('l_forum',S.pop-before)); sfx.coin() }
+ afterAction();
+}
+function march(){ if(!united()||S.used.march) return; if(!spend(2)) return; S.used.march=true; const b=S.pop; addPop(6); addLog(t('l_march',S.pop-b)); sfx.fanfare(); afterAction() }
+function afterAction(){
+ if(united()&&!S.wasUnited){ S.wasUnited=true; addLog(t('l_unity')); sfx.fanfare() }
+ if(checkEnd()) return; renderAll();
+}
+function checkEnd(reason){
+ if(S.over) return true;
+ if(S.pop>=100){ endGame(true); return true }
+ if(S.pop<=0){ endGame(false,'lose_x'); return true }
+ if(reason==='time'){ endGame(false,'lose_time'); return true }
+ return false;
+}
+function endGame(win,key){
+ S.over=true; closeModal();
+ $('e-title').textContent=t(win?'win_t':'lose_t'); $('e-title').style.color=win?'var(--people)':'var(--bad)';
+ $('e-text').textContent=t(win?'win_x':key);
+ $('e-stats').textContent=t('stats',S.turn,S.solved,allyCount());
+ $('e-again').textContent=t('again'); $('e-sp').textContent=t('sponsor'); $('e-link').href=SPONSOR_URL;
+ if(win) sfx.fanfare(); else sfx.boom();
+ show('s-end');
+}
+
+/* ---------- a hatalom köre ---------- */
+function isProtected(tg){
+ const P=S.player;
+ if(tg==='F') return P==='F'?others().some(allied):allied('F');
+ if(tg==='O') return P==='O'?avail('F'):(allied('O')&&(P==='F'||avail('F')));
+ if(tg==='J') return P==='J'?allied('O'):(allied('J')&&(P==='O'||allied('O')));
+ return false;
+}
+function strikeAt(tg,news){
+ const label=fname(tg);
+ if(S.guard){ S.guard=false; addPop(2); news.push(['good',t('n_guard',label)]); S.strike={f:tg,ok:true}; return }
+ if(isProtected(tg)){ addPop(2); news.push(['good',t('n_prot',label)]); S.strike={f:tg,ok:true}; return }
+ addPop(-4); S.strike={f:tg,ok:false};
+ if(tg===S.player){ S.apPenalty=2; news.push(['badc',t('n_hit_you')]) }
+ else { S.jailed[tg]=3; news.push(['badc',t('n_hit',label)]) }
+}
+function endTurn(){
+ if(S.over) return; sfx.click();
+ const mv=S.nextMove;
+ if(mv==='bribe' && S.bribeTarget===S.player){ bribeModal(); return }
+ regimePhase(mv,null);
+}
+function bribeModal(){
+ $('mbox').innerHTML=`<h3>${t('br_title')}</h3><p>${t('br_text')}</p><div class="btnrow"><button onclick="bribeAnswer(true)">${t('br_yes')}</button><button class="primary" onclick="bribeAnswer(false)">${t('br_no')}</button></div>`;
+ $('modal').classList.add('on'); sfx.coin();
+}
+function bribeAnswer(yes){ closeModal(); regimePhase('bribe',yes) }
+function regimePhase(mv,playerBribe){
+ const news=[]; S.strike=null;
+ if(mv==='raid') strikeAt('F',news);
+ else if(mv==='arrest') strikeAt('O',news);
+ else if(mv==='abduct') strikeAt('J',news);
+ else if(mv==='bribe'){
+   const tg=S.bribeTarget;
+   if(tg===S.player){ if(playerBribe){ S.apBonus=2; addPop(-8); news.push(['badc',t('n_bribe_yes',fname(tg)).replace('-4','-8')]) } else { addPop(2); news.push(['good',t('n_bribe_no',fname(tg)).replace('+1','+2')]) } }
+   else if(allied(tg)){ addPop(1); news.push(['good',t('n_bribe_no',fname(tg))]) }
+   else { addPop(-4); S.trust[tg]=Math.max(0,S.trust[tg]-15); news.push(['badc',t('n_bribe_yes',fname(tg))]) }
+ }
+ else if(mv==='smear'){
+   if(avail('J')){ addPop(-2); news.push(['',t('n_smear_c')]) } else { addPop(-5); news.push(['badc',t('n_smear')]) }
+   if(!S.network){ const c=others().filter(f=>S.trust[f]>0&&S.trust[f]<60); if(c.length){ const f=c[rnd(c.length)]; S.trust[f]=Math.max(0,S.trust[f]-10); news.push(['badc',t('n_smear_t',fname(f))]) } }
+ }
+ else if(mv==='crackdown'){
+   if(S.pop>=60){ addPop(2); news.push(['good',t('n_crack_b')]) } else { addPop(-4); news.push(['badc',t('n_crack')]) }
+ }
+ if(S.turn>=2){ addPop(-3); news.push(['',t('n_prop')]) }
+ // lejáró ügyek
+ S.problems.slice().forEach(p=>{ p.timer--; if(p.timer<=0){ removeProblem(p); if(PT[p.type].nopen) news.push(['',t('n_tant')]); else { addPop(-6); news.push(['badc',t('n_exp',t('p_'+p.type),CITIES[p.city].n)]) } } });
+ // börtön, büntetések
+ FIDS.forEach(f=>{ if(S.jailed[f]>0){ S.jailed[f]--; if(S.jailed[f]===0) news.push(['good',t('n_free',fname(f))]) } });
+ if(S.apPenalty>0) S.apPenalty--;
+ if(S.strikeCd>0) S.strikeCd--;
+ const shownTurn=S.turn;
+ if(S.pop<=0||S.pop>=100){ checkEnd(); return }
+ if(S.turn>=30){ checkEnd('time'); return }
+ S.turn++;
+ const n=(S.turn>4&&S.turn%2===0)?2:1;
+ for(let i=0;i<n;i++){ const p=spawnProblem(false); if(p) news.push(['',t('n_new',t('p_'+p.type),CITIES[p.city].n)]) }
+ planRegime();
+ S.ap=3+S.apBonus-(S.apPenalty>0?1:0); S.apBonus=0; S.used={};
+ news.forEach(x=>addLog(x[1]));
+ if(S.strike&&!S.strike.ok) sfx.boom(); else sfx.select();
+ $('mbox').innerHTML=`<h3>${t('n_title',shownTurn)}</h3><ul>${news.length?news.map(x=>`<li class="${x[0]}">${x[1]}</li>`).join(''):`<li>${t('n_quiet')}</li>`}</ul><div class="btnrow"><button class="primary" onclick="closeModal()">${t('ok')}</button></div>`;
+ $('modal').classList.add('on');
+ renderAll();
+}
+function closeModal(){ $('modal').classList.remove('on') }
+
+/* ---------- felület ---------- */
+function renderAll(){ renderTop(); renderSel(); renderActs(); renderFacs(); renderInf(); renderLog() }
+function renderTop(){
+ if(!S) return;
+ $('g-title').textContent=t('title'); $('g-turn').textContent=t('turn',S.turn);
+ const maxAp=Math.max(3,S.ap);
+ $('g-ap').innerHTML=t('ap')+' <span class="pips">'+Array.from({length:maxAp},(_,i)=>`<i class="pip ${i<S.ap?'on':''}"></i>`).join('')+'</span>';
+ $('g-snd').textContent=t(soundOn?'snd_on':'snd_off');
+ $('barfill').style.width=S.pop+'%'; $('barcap').style.display=united()?'none':'block';
+ $('g-pp').textContent=t('people',S.pop); $('g-rp').textContent=t('regime',100-S.pop);
+ $('capnote').textContent=united()?t('united'):t('cap');
+ ['sel','act','fac','inf','log'].forEach(k=>$('h-'+k).textContent=t('h_'+k));
+}
+function statusTag(f){
+ if(f===S.player) return `<span class="tag ok">${fname(f)} · ${t('st_you')}</span>`;
+ if(S.jailed[f]>0) return `<span class="tag jail">${fname(f)} · ${t('st_jail')}</span>`;
+ if(allied(f)) return `<span class="tag ok">${fname(f)} · ${t('st_ally')}</span>`;
+ return `<span class="tag no">${fname(f)} · ${t('st_no')}</span>`;
+}
+function renderSel(){
+ const el=$('sel');
+ if(S.sel===null){ el.innerHTML=`<p class="muted">${t('pick_city')}</p>`; return }
+ const city=CITIES[S.sel], p=selProblem();
+ if(!p){ el.innerHTML=`<p class="muted">${t('calm',city.n)}</p>`; return }
+ const pt=PT[p.type], elig=pt.solvers.filter(avail);
+ let h=`<div class="prob-title">${city.n}: ${t('p_'+p.type)}</div><p class="muted" style="margin:4px 0">${t('pd_'+p.type)}</p>
+  <div class="muted">${t('left',p.timer)}</div><div style="margin-top:6px">${t('can')} ${pt.solvers.map(statusTag).join('')}</div>`;
+ if(!elig.length) h+=`<p class="muted">${t('need_ally')}</p>`;
+ else{
+  const joint=elig.length>=2; let ch=joint?100:Math.round((elig[0]==='J'&&allied('O')?0.9:POWER[elig[0]])*100);
+  h+='<div class="btnrow">';
+  if(p.type==='safety') h+=`<button class="primary" onclick="solve('normal')" ${S.ap<1?'disabled':''}>${t('b_soft',ch)}</button><button onclick="solve('hard')" ${S.ap<1?'disabled':''}>${t('b_hard')}</button>`;
+  else if(p.type==='welfare') h+=`<button class="primary" onclick="solve('verified')" ${S.ap<2?'disabled':''}>${t('b_verified')}</button><button onclick="solve('cheap')" ${S.ap<1?'disabled':''}>${t('b_cheap')}</button>`;
+  else h+=`<button class="primary" onclick="solve('normal')" ${S.ap<1?'disabled':''}>${joint?t('b_joint'):t('b_solve',ch)}</button>`;
+  h+='</div>';
+ }
+ el.innerHTML=h;
+}
+function renderActs(){
+ let h='<div class="btnrow">';
+ h+=`<button class="primary" onclick="endTurn()">${t('b_end')}</button>`;
+ if(!S.network) h+=`<button onclick="buildNetwork()" ${S.ap<2?'disabled':''}>${t('b_net')}</button>`;
+ if(united()) h+=`<button onclick="march()" ${S.ap<2||S.used.march?'disabled':''}>${t('b_march')}</button>`;
+ h+='</div>';
+ if(S.network) h+=`<p class="muted" style="margin:8px 0 0">${t('net_done')}</p>`;
+ $('acts').innerHTML=h;
+}
+function specialBtn(f){
+ if(!avail(f)) return '';
+ let dis=S.used[f]||S.ap<(f==='U'?2:1), extra='';
+ if(f==='U'&&S.strikeCd>0){ dis=true; extra=' · '+t('cd',S.strikeCd) }
+ return `<button class="small" onclick="special('${f}')" ${dis?'disabled':''}>${t('sp_'+f)}${extra}</button>`;
+}
+function renderFacs(){
+ const order=[S.player].concat(others());
+ $('facs').innerHTML=order.map(f=>{
+  const own=f===S.player; let st='';
+  if(own) st=t('you'); else if(S.jailed[f]>0) st=t('jail_n',S.jailed[f]); else if(allied(f)) st=t('st_ally'); else st=t('trust')+' '+S.trust[f]+'/60';
+  let h=`<div class="frow"><div class="fname"><span class="dot" style="background:${FCOL[f]}"></span>${fname(f)} <small>· ${st}</small></div>`;
+  if(!own) h+=`<div class="tbar"><i style="width:${S.trust[f]}%;background:${FCOL[f]}"></i><u></u></div>`;
+  h+='<div class="btnrow" style="margin-top:4px">';
+  if(!own&&!allied(f)) h+=`<button class="small" onclick="negotiate('${f}')" ${S.ap<1||S.jailed[f]>0?'disabled':''}>${t('b_talk')}</button>`;
+  h+=specialBtn(f)+'</div></div>'; return h;
+ }).join('');
+}
+function renderInf(){
+ if(S.informants<1){ $('inf').textContent=t('inf_none'); return }
+ const mv=S.nextMove; const txt=mv==='bribe'?t('mv_bribe',fname(S.bribeTarget)):t('mv_'+mv);
+ $('inf').innerHTML=t('inf_have',S.informants)+`<br><b style="color:var(--ink)">${txt}</b>`;
+}
+function renderLog(){ $('log').innerHTML=S.log.slice(0,14).map(s=>`<div>${s}</div>`).join('') }
+
+/* ---------- izometrikus térkép ---------- */
+const cv=$('cv'), ctx=cv.getContext('2d'); const W=700,H=380,TW=48,TH=24,OX=194,OY=14;
+(function(){ const d=Math.min(2,window.devicePixelRatio||1); cv.width=W*d; cv.height=H*d; ctx.setTransform(d,0,0,d,0,0) })();
+const iso=(c,r)=>[(c-r)*TW/2+OX,(c+r)*TH/2+OY];
+const isLand=(c,r)=>r>=0&&r<MASK.length&&c>=0&&c<24&&MASK[r][c]==='#';
+const hash=(c,r)=>{ let h=(c*73856093)^(r*19349663); h=(h^(h>>>13))*1274126177; return ((h^(h>>>16))>>>0) };
+const TILES=[]; for(let r=0;r<MASK.length;r++) for(let c=0;c<24;c++) if(isLand(c,r)) TILES.push([c,r]);
+TILES.sort((a,b)=>(a[0]+a[1])-(b[0]+b[1]));
+const cityAt={}; CITIES.forEach((c,i)=>cityAt[c.c+','+c.r]=i);
+function diamond(x,y,fill){ ctx.beginPath(); ctx.moveTo(x,y-TH/2); ctx.lineTo(x+TW/2,y); ctx.lineTo(x,y+TH/2); ctx.lineTo(x-TW/2,y); ctx.closePath(); ctx.fillStyle=fill; ctx.fill() }
+function poly(pts,fill){ ctx.beginPath(); ctx.moveTo(pts[0],pts[1]); for(let i=2;i<pts.length;i+=2) ctx.lineTo(pts[i],pts[i+1]); ctx.closePath(); ctx.fillStyle=fill; ctx.fill() }
+function house(x,y,s,h,wallL,wallR,roof){
+ poly([x-s,y, x,y+s/2, x,y+s/2-h, x-s,y-h],wallL);
+ poly([x+s,y, x,y+s/2, x,y+s/2-h, x+s,y-h],wallR);
+ poly([x,y-s/2-h, x+s,y-h, x,y+s/2-h, x-s,y-h],roof);
+}
+function person(x,y,body,o){
+ o=o||{}; const k=o.scale||1;
+ ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(x,y,5*k,2*k,0,0,Math.PI*2); ctx.fill();
+ ctx.fillStyle=o.legs||'#22262c'; ctx.fillRect(x-3*k,y-5*k,2.4*k,5*k); ctx.fillRect(x+0.6*k,y-5*k,2.4*k,5*k);
+ ctx.fillStyle=body; ctx.fillRect(x-4*k,y-13*k,8*k,9*k);
+ ctx.fillStyle=o.skin||'#e6c19c'; ctx.beginPath(); ctx.arc(x,y-16*k,3.2*k,0,Math.PI*2); ctx.fill();
+ if(o.helmet){ ctx.fillStyle=o.helmet; ctx.beginPath(); ctx.arc(x,y-16.6*k,3.5*k,Math.PI,0); ctx.fill() }
+ if(o.band){ ctx.fillStyle=o.band; ctx.fillRect(x-4*k,y-11*k,8*k,2*k) }
+ if(o.item){ ctx.fillStyle=o.item; ctx.fillRect(x+4*k,y-11*k,3*k,3*k) }
+ if(o.label){ ctx.font='bold 8px sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.fillText(o.label,x,y-22*k) }
+}
+function factionFig(f,x,y){
+ if(f==='F') person(x,y,'#8a4a2c',{band:'#f2f2f2',helmet:'#5c3a22'});
+ if(f==='J') person(x,y,'#3d8fb3',{item:'#d0d4d8'});
+ if(f==='U') person(x,y,'#d9a82e',{helmet:'#f4d03f'});
+ if(f==='O') person(x,y,'#7d54b8',{item:'#ffffff'});
+}
+function drawMap(now){
+ ctx.clearRect(0,0,W,H);
+ // csempék
+ for(const [c,r] of TILES){
+  const [x,y]=iso(c,r); const hsh=hash(c,r); const water=WATER.has(c+','+r);
+  poly([x-TW/2,y, x,y+TH/2, x,y+TH/2+7, x-TW/2,y+7], water?'#27506e':'#5d6b3c');
+  poly([x+TW/2,y, x,y+TH/2, x,y+TH/2+7, x+TW/2,y+7], water?'#1f4460':'#4c5932');
+  let col;
+  if(water) col=(hsh%2)?'#3f7fa8':'#3a769e';
+  else if(r<=2) col=['#7f9457','#768b50','#87995c'][hsh%3];
+  else if(hsh%5===1) col='#b5ad62';
+  else col=['#93a765','#8a9f5e','#9aae6b'][hsh%3];
+  diamond(x,y,col);
+ }
+ // tereptárgyak, városok, alakok mélység szerint
+ const items=[];
+ for(const [c,r] of TILES){
+  const key=c+','+r; if(WATER.has(key)||cityAt[key]!==undefined) continue;
+  const hsh=hash(c,r);
+  if(hsh%6===0||(r<=2&&hsh%3===0)){ const [x,y]=iso(c,r); items.push({d:c+r,f:()=>{ ctx.fillStyle='#4b3a26'; ctx.fillRect(x-1,y-4,2,5); poly([x-5,y-3, x,y-15, x+5,y-3],'#3f6b3a'); poly([x-4,y-8, x,y-18, x+4,y-8],'#4a7a43') }}) }
+ }
+ CITIES.forEach((ct,i)=>{
+  const [x,y]=iso(ct.c,ct.r); const p=S&&S.problems.find(q=>q.city===i);
+  items.push({d:ct.c+ct.r+0.1,f:()=>{
+   if(S&&S.sel===i){ ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(x,y,TW/2+3,TH/2+3,0,0,Math.PI*2); ctx.stroke() }
+   if(ct.big){
+     house(x-11,y-1,7,12,'#c9b48f','#a8946f','#8e3b2e'); house(x+10,y+2,6,9,'#d3c3a2','#b3a07c','#7a4a3a');
+     house(x,y-6,8,20,'#b9c2c9','#8f9aa3','#2f7d46');           // a palota
+     ctx.strokeStyle='#ddd'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(x,y-30); ctx.lineTo(x,y-42); ctx.stroke();
+     ctx.fillStyle='#2f7d46'; ctx.fillRect(x,y-42,8,5);
+     person(x+2,y+9,'#2f8a4a',{scale:1.15,legs:'#1f5c33'});     // a diktátor: zöld ruhás alak
+     person(x-17,y+9,'#15171a',{helmet:'#0b0c0e'}); person(x+20,y+10,'#7d8590',{label:'ÁVH'});
+   } else {
+     house(x-6,y,6,9,'#d8c7a5','#b6a27d','#9c4a35'); house(x+7,y+2,5,7,'#cfc0a0','#ad9a78','#84503c');
+   }
+   ctx.font='600 11px sans-serif'; ctx.textAlign='center'; ctx.lineWidth=3; ctx.strokeStyle='rgba(10,14,18,.85)';
+   ctx.strokeText(ct.n,x,y+TH/2+12); ctx.fillStyle='#f3f4f5'; ctx.fillText(ct.n,x,y+TH/2+12);
+   if(p){
+     const urgent=p.timer<=1, pul=1+Math.sin(now/260+i)*0.12, by=y-(ct.big?52:26);
+     ctx.beginPath(); ctx.arc(x,by,9*pul,0,Math.PI*2); ctx.fillStyle=urgent?'#d9573f':'#e8b04a'; ctx.fill();
+     ctx.lineWidth=2; ctx.strokeStyle='#14171c'; ctx.stroke();
+     ctx.fillStyle='#14171c'; ctx.font='bold 12px sans-serif'; ctx.fillText('!',x,by+4);
+     ctx.fillStyle='#fff'; ctx.font='bold 9px sans-serif'; ctx.fillText(p.timer,x+13,by+3);
+   }
+  }});
+ });
+ if(S) FIDS.forEach(f=>{
+  const ct=CITIES[HOME[f]]; const [x,y]=iso(ct.c,ct.r);
+  items.push({d:ct.c+ct.r+0.2,f:()=>{
+   const fx=x-18, fy=y+8; const jailed=f!==S.player&&S.jailed[f]>0;
+   ctx.globalAlpha=(f===S.player||allied(f))?1:0.55; factionFig(f,fx,fy); ctx.globalAlpha=1;
+   if(f===S.player){ ctx.fillStyle='#fff'; poly([fx-4,fy-27, fx+4,fy-27, fx,fy-22],'#fff') }
+   else if(allied(f)){ ctx.fillStyle=FCOL[f]; ctx.beginPath(); ctx.arc(fx,fy-24,2.5,0,Math.PI*2); ctx.fill() }
+   if(jailed){ ctx.strokeStyle='#cfd3d8'; ctx.lineWidth=1.2; for(let k=-5;k<=5;k+=3.3){ ctx.beginPath(); ctx.moveTo(fx+k,fy-21); ctx.lineTo(fx+k,fy+1); ctx.stroke() } }
+   if(S.strike&&S.strike.f===f){ const blk=S.strike.ok;
+     if(f==='J') { person(fx-11,fy+2,'#7d8590',{label:'ÁVH'}) } else { person(fx-11,fy+2,'#15171a',{helmet:'#0b0c0e'}); person(fx-20,fy-1,'#15171a',{helmet:'#0b0c0e'}) }
+     ctx.font='bold 11px sans-serif'; ctx.fillStyle=blk?'#58b368':'#d9573f'; ctx.textAlign='center'; ctx.fillText(blk?'✔':'✖',fx-12,fy-22) }
+  }});
+ });
+ items.sort((a,b)=>a.d-b.d).forEach(it=>it.f());
+}
+function loop(now){ if($('s-game').classList.contains('on')) drawMap(now||0); requestAnimationFrame(loop) }
+requestAnimationFrame(loop);
+cv.addEventListener('click',e=>{
+ if(!S||S.over) return; const rc=cv.getBoundingClientRect();
+ const lx=(e.clientX-rc.left)*W/rc.width, ly=(e.clientY-rc.top)*H/rc.height;
+ let best=null,bd=34;
+ CITIES.forEach((ct,i)=>{ const [x,y]=iso(ct.c,ct.r); const d=Math.hypot(lx-x,ly-(y-6)); if(d<bd){bd=d;best=i} });
+ if(best!==null){ S.sel=best; sfx.click(); renderSel() }
+});
+</script>
+</body>
+</html>
